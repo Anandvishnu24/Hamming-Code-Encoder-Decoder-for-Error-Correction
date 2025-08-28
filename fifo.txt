@@ -1,0 +1,45 @@
+module fifo(clk, rst_n, wr_en, rd_en, data_in, data_out, full, empty);
+    parameter DATA_WIDTH = 7;
+    parameter ADDR_WIDTH = 4;
+
+    input clk, rst_n, wr_en, rd_en;
+    input [DATA_WIDTH-1:0] data_in;
+    output [DATA_WIDTH-1:0] data_out;
+    output full, empty;
+
+    // Internal registers
+    localparam DEPTH = 1 << ADDR_WIDTH;
+    reg [DATA_WIDTH-1:0] mem [0:DEPTH-1];
+    reg [ADDR_WIDTH:0] wr_ptr, rd_ptr;
+    reg [DATA_WIDTH-1:0] data_out_reg;
+
+    // Output assignments
+    assign data_out = data_out_reg;
+    assign empty = (wr_ptr == rd_ptr);
+    assign full  = (wr_ptr[ADDR_WIDTH] != rd_ptr[ADDR_WIDTH]) &&
+                   (wr_ptr[ADDR_WIDTH-1:0] == rd_ptr[ADDR_WIDTH-1:0]);
+
+    // Write logic
+    always @(posedge clk or negedge rst_n) begin
+        if(!rst_n)
+            wr_ptr <= 0;
+        else if(wr_en && !full) begin
+            mem[wr_ptr[ADDR_WIDTH-1:0]] <= data_in;
+            wr_ptr <= wr_ptr + 1;
+        end
+    end
+
+    // Read logic
+    always @(posedge clk or negedge rst_n) begin
+        if(!rst_n) begin
+            rd_ptr <= 0;
+            data_out_reg <= 0;
+        end else if(rd_en && !empty) begin
+            data_out_reg <= mem[rd_ptr[ADDR_WIDTH-1:0]];
+            rd_ptr <= rd_ptr + 1;
+        end
+    end
+
+endmodule
+
+

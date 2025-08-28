@@ -1,0 +1,32 @@
+module hamming_decoder(
+    input  [6:0] enc_ham_data,
+    output [3:0] data, 
+    output error
+);
+
+    wire [2:0] syndrome;
+    reg [6:0] corrected;
+
+    assign syndrome[0] = enc_ham_data[0] ^ enc_ham_data[2] ^ enc_ham_data[4] ^ enc_ham_data[6];
+    assign syndrome[1] = enc_ham_data[1] ^ enc_ham_data[2] ^ enc_ham_data[5] ^ enc_ham_data[6];
+    assign syndrome[2] = enc_ham_data[3] ^ enc_ham_data[4] ^ enc_ham_data[5] ^ enc_ham_data[6];
+
+    assign error = |syndrome;
+
+    always @(*) begin
+        corrected = enc_ham_data;
+        case(syndrome)
+            3'b001: corrected[0] = ~enc_ham_data[0];
+            3'b010: corrected[1] = ~enc_ham_data[1];
+            3'b011: corrected[2] = ~enc_ham_data[2];
+            3'b100: corrected[3] = ~enc_ham_data[3];
+            3'b101: corrected[4] = ~enc_ham_data[4];
+            3'b110: corrected[5] = ~enc_ham_data[5];
+            3'b111: corrected[6] = ~enc_ham_data[6];
+        endcase
+    end
+
+    assign data = {corrected[6], corrected[5], corrected[4], corrected[2]}; // d3 d2 d1 d0
+
+endmodule
+

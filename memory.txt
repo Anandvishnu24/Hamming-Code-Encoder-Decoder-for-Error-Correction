@@ -1,0 +1,27 @@
+module memory(clk, memwr, memrd, addr, din, dout);
+    parameter DATAW = 7;
+    parameter AW = 6;
+
+    input clk, memwr, memrd;
+    input [AW-1:0] addr;
+    input [DATAW-1:0] din;
+    output [DATAW-1:0] dout;
+
+    reg [DATAW-1:0] mem [0:(1<<AW)-1];
+    reg [DATAW-1:0] dout_reg;
+
+    assign dout = dout_reg;
+
+    always @(posedge clk) begin
+        if(memwr)
+            mem[addr] <= din;
+    end
+
+    always @(posedge clk) begin
+        if(memrd)
+            dout_reg <= mem[addr];
+        else
+            dout_reg <= {DATAW{1'b0}};
+    end
+
+endmodule

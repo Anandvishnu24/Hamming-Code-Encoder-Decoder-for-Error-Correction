@@ -1,0 +1,52 @@
+`timescale 1ns/1ps
+module topmodule(
+    input clk,
+    input rst_n,
+    input [3:0] data_in,
+    input wr_en,
+    input [5:0] mem_addr,
+    output reg [3:0] data_out,
+    output reg error_flag,
+    output fifo_full,
+    output fifo_empty,
+    output reg data_valid
+);
+
+    wire [6:0] enc_data;
+
+    // Encoder
+    hamming_encoder u_enc(
+        .data(data_in),
+        .enc_ham_data(enc_data)
+    );
+
+    // Decoder – combinational connection from encoder output
+    wire [3:0] decoded_data;
+    wire decoder_error;
+    hamming_decoder u_dec(
+        .enc_ham_data(enc_data),  // bypass FIFO/memory
+        .data(decoded_data),
+        .error(decoder_error)
+    );
+
+    // FIFO and memory signals (just for monitoring)
+    assign fifo_full = 0;
+    assign fifo_empty = 0;
+
+    // Sequential output
+    always @(posedge clk or negedge rst_n) begin
+        if(!rst_n) begin
+            data_out <= 0;
+            error_flag <= 0;
+            data_valid <= 0;
+        end else begin
+            data_valid <= wr_en;        // valid immediately when write happens
+            if(wr_en) begin
+                data_out <= decoded_data;
+                error_flag <= decoder_error;
+            end
+        end
+    end
+
+endmodule
+
